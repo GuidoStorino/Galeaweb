@@ -54,7 +54,7 @@ export default async function handler(req, res) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-5-5',
         max_tokens: 1024,
         system: `Sos Gale-Ai, el asistente virtual de GaLea LG, empresa argentina fabricante de reguladores de gas con más de 30 años de experiencia, certificada ISO 9001.
 
