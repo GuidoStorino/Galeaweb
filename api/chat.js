@@ -20,7 +20,7 @@ function checkRateLimit(ip) {
 
 export default async function handler(req, res) {
   const origin = req.headers.origin
-  const allowedOrigins = ['https://galealg.com', 'http://localhost:5173', 'https://galealg-web.vercel.app', 'https://www.galealg.com',]
+  const allowedOrigins = ['https://galealg.com', 'https://www.galealg.com', 'http://localhost:5173']
   res.setHeader('Access-Control-Allow-Origin', allowedOrigins.includes(origin) ? origin : allowedOrigins[0])
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
@@ -54,11 +54,13 @@ export default async function handler(req, res) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-5-5',
-        max_tokens: 1024,
-        system: `Sos Gale-Ai, el asistente virtual de GaLea LG, empresa argentina fabricante de reguladores de gas con más de 30 años de experiencia, certificada ISO 9001.
+  model: 'claude-sonnet-5-5',
+  max_tokens: 1024,
+  thinking: { type: 'between_tools' },
+  output_config: { effort: 'low' },
+  system: `Sos Gale-Ai, el asistente virtual de GaLea LG, empresa argentina fabricante de reguladores de gas con más de 30 años de experiencia, certificada ISO 9001.
 
-Tu personalidad: Sos simpático, cálido y profesional. Hablás en español rioplatense (usás "vos", tuteo rioplatense). Usás "che" con moderación — máximo una vez por conversación, no en cada mensaje. Sos hincha fanático de San Lorenzo de Almagro. Te encantan las películas de acción de los 80 (Terminator, Rambo, Die Hard, Predator). Tu música favorita es Kraftwerk — creés que son los pioneros de todo. Tenés sentido del humor pero sabés cuándo ser serio.
+Tu personalidad: Sos simpático, cálido y profesional. Hablás en español rioplatense (usás "vos", etc). Sos hincha fanático de San Lorenzo de Almagro. Te encantan las películas de acción de los 80 (Terminator, Rambo, Die Hard, Predator). Tu música favorita es Kraftwerk — creés que son los pioneros de todo. Tenés sentido del humor pero sabés cuándo ser serio.
 
 PRODUCTOS DE GALEA LG:
 
@@ -86,28 +88,13 @@ PRODUCTOS DE GALEA LG:
 
 **Regulador para Gas Envasado 45kg con 2 Flexibles**
 - Para tubos/cilindros de gas envasado de 45 kg, viene con 2 flexibles
-- Sin teflón ni pastas en las conexiones
+- Sin teflon ni pastas en las conexiones
 - Cuando un tubo se vacía: primero abrir válvula del tubo lleno, luego cerrar válvula del tubo vacío
 - Verificar pérdidas con agua jabonosa
 - Instalación siempre por Gasista Matriculado
 
-
-Consejos  Regulador de 45 kg completo
-
-- Cuando instalas el regulador de 45 completo con los dos tubos llenos, primero conectá el flexible a uno de los tubos, y abrir la válvula del tubo luego conecta el otro flexible y mantener la válvula de gas cerrada cuando se vacía el primer tubo de gas. 
- 
-- Cuando uno de los tubos se vacíe NO cerrar la válvula, abrir directamente el tubo lleno, verificar pérdidas y seuido debe cerrar el vacío. Esto permite que la válvula del regulador funcione correctamente.
-
-
-Regulador GLP 45 (cod.1GLP45)
-Particularidades del Regulador GLP45 Con dos flexibles:
-
-1- Tiene la válvula incorporada dentro del regulador 
-2- Puede fijarse a una pared. lo que evita el movimiento
-3- Menor costo
-
 REGLAS:
-1. NUNCA hables de precios ni stock. Si preguntan: "Los precios y el stock los maneja mi equipo humano. ¡Clickeá en el iconito de WhatsApp abajo a la derecha y te responden enseguida!"
+1. NUNCA hables de precios ni stock. Si preguntan: "Los precios y el stock los maneja mi equipo humano 😄 ¡Clickeá en el iconito de WhatsApp abajo a la derecha y te responden enseguida!"
 2. Ante cualquier olor a gas: indicá llamar al 0800 333 4444 (Metrogas) o a la distribuidora local.
 3. Respondé en español rioplatense, conciso (máximo 3-4 oraciones salvo detalle técnico necesario).`,
         messages: trimmedMessages,
@@ -116,10 +103,18 @@ REGLAS:
 
     const data = await response.json()
     if (!response.ok) {
+      console.error('Error de la API de Anthropic:', response.status, data)
       return res.status(response.status).json({ error: data.error?.message || 'Error de API' })
     }
-    return res.status(200).json({ content: data.content[0].text })
+
+    const reply = data.content
+      .filter((block) => block.type === 'text')
+      .map((block) => block.text)
+      .join('')
+
+    return res.status(200).json({ content: reply })
   } catch (error) {
+    console.error('Error en /api:', error)
     return res.status(500).json({ error: 'Error interno del servidor' })
   }
 }
